@@ -47,6 +47,19 @@ describe("removeFromMyLists", () => {
     expect(deleteUserLists).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["absent", undefined],
+    ["vide", ""],
+    ["qui n'est pas une chaîne", { not: "a string" }],
+  ])("refuse un listId %s sans rien supprimer", async (_cas, listId) => {
+    getSession.mockResolvedValueOnce({ user: { id: "user_1" } });
+
+    const result = await removeFromMyLists(listId as unknown as string);
+
+    expect(result).toEqual({ success: false, error: "Liste invalide." });
+    expect(deleteUserLists).not.toHaveBeenCalled();
+  });
+
   it("retire le lien et revalide /mes-listes", async () => {
     getSession.mockResolvedValueOnce({ user: { id: "user_1" } });
     deleteUserLists.mockResolvedValueOnce({ count: 1 });
