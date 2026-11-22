@@ -85,8 +85,10 @@ export default function PrivacyPolicy() {
         </p>
         <ul className="list-inside space-y-2 pl-4">
           <li>
-            <strong>Vercel</strong> — hébergement du site et de la base de
-            données
+            <strong>netcup</strong> — hébergement du site
+          </li>
+          <li>
+            <strong>Vercel</strong> — hébergement de la base de données
           </li>
           <li>
             <strong>Google</strong> — uniquement si vous choisissez de vous
@@ -175,7 +177,7 @@ export default function PrivacyPolicy() {
       </section>
 
       <section className="text-sm text-gray-500 dark:text-gray-400">
-        <p>Dernière mise à jour : 29 juillet 2026</p>
+        <p>Dernière mise à jour : 22 novembre 2026</p>
       </section>
     </main>
   );
