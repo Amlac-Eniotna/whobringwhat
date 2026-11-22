@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - Start: `npm run start`
 - Lint: `npm run lint`
 - Tests: `npm test` (Vitest, single run) / `npm run test:watch` (watch mode)
-- `coolify-build` is an alias of `build` kept for legacy Coolify deploys.
+- Coolify: `npm run coolify-build` (`prisma generate && next build`) and `npm run coolify-start` (`prisma migrate deploy && next start`). Migrations run when the container starts, not at build time, because the build container may not be able to reach the database.
 
 ## Tests & TDD
 - **TDD is mandatory for all business logic** (server actions, `lib/` helpers, API routes): write a failing test first, watch it fail, write the minimal code to make it pass, then refactor (red → green → refactor).
@@ -20,9 +20,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Deployment
 - **Hosting**: Vercel (see [vercel.json](vercel.json)).
+- **Coolify** (netcup server, Nixpacks build pack): build command `npm run coolify-build`, start command `npm run coolify-start`. The daily purge relies on a Coolify scheduled task that runs `npm run cron:purge` inside the container ([scripts/cron-purge.mjs](scripts/cron-purge.mjs)), which calls `/api/cron/purge` with `Authorization: Bearer ${CRON_SECRET}`; [vercel.json](vercel.json) only applies to Vercel.
 - **Vercel Cron**: [/api/cron/purge](app/api/cron/purge/route.ts) runs daily at 03:00 UTC and deletes lists (and their items) whose `updateAt` is older than 2 years. The route requires `Authorization: Bearer ${CRON_SECRET}` and is `runtime = "nodejs"`, `dynamic = "force-dynamic"`.
-- **Required env vars**: one of `DATABASE_URL` / `POSTGRES_URL` / `PRISMA_DATABASE_URL` (resolved in this order in both [lib/prisma.ts](lib/prisma.ts) and [prisma.config.ts](prisma.config.ts)), plus `CRON_SECRET` and optionally `NEXT_PUBLIC_APP_URL` (defaults to `https://quiramenequoi.fr`).
-- [next.config.ts](next.config.ts) sets `output: "standalone"` and applies global security headers (HSTS preload, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, restrictive `Permissions-Policy`, `Referrer-Policy: strict-origin-when-cross-origin`).
+- **Required env vars**: one of `DATABASE_URL` / `POSTGRES_URL` / `PRISMA_DATABASE_URL` (resolved in this order in both [lib/prisma.ts](lib/prisma.ts) and [prisma.config.ts](prisma.config.ts)), plus `CRON_SECRET`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` (mandatory outside Vercel: without it better-auth derives its base URL from the internal request behind the proxy), and optionally `NEXT_PUBLIC_APP_URL` (defaults to `https://quiramenequoi.fr`).
+- [next.config.ts](next.config.ts) sets `output: "standalone"`, applies global security headers (`Strict-Transport-Security: max-age=63072000`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, restrictive `Permissions-Policy`, `Referrer-Policy: strict-origin-when-cross-origin`) and permanently redirects `www.` to the bare domain (Vercel does it at the domain level; elsewhere the app has to). HSTS deliberately has no `includeSubDomains`/`preload`.
 
 ## Project Architecture
 

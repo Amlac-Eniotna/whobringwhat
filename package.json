@@ -9,7 +9,9 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "coolify-build": "prisma generate && prisma migrate deploy && next build"
+    "coolify-build": "prisma generate && next build",
+    "coolify-start": "prisma migrate deploy && next start",
+    "cron:purge": "node scripts/cron-purge.mjs"
   },
   "browserslist": [
     "chrome >= 90",
