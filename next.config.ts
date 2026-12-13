@@ -16,6 +16,18 @@ const canonical = new URL(
   process.env.NEXT_PUBLIC_APP_URL || "https://quiramenequoi.fr",
 );
 
+// Hôtes secondaires renvoyés vers le domaine canonique : sa variante www et le
+// second domaine, avec tirets. Vercel le fait au niveau du domaine ; hors
+// Vercel (Coolify), c'est à l'app de le faire.
+const redirectedHosts = [
+  // Si le domaine canonique est déjà en www, il n'a pas de variante www.
+  ...(canonical.hostname.startsWith("www.")
+    ? []
+    : [`www.${canonical.hostname}`]),
+  "qui-ramene-quoi.fr",
+  "www.qui-ramene-quoi.fr",
+].filter((host) => host !== canonical.hostname);
+
 const nextConfig: NextConfig = {
   output: "standalone",
   experimental: {
@@ -29,24 +41,14 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // Vercel redirige www vers le domaine nu au niveau du domaine ; hors Vercel
-  // (Coolify), c'est à l'app de le faire.
   async redirects() {
-    if (canonical.hostname.startsWith("www.")) return [];
-    return [
-      {
-        source: "/:path*",
-        // Next lit cette valeur comme une regex : on échappe les points.
-        has: [
-          {
-            type: "host",
-            value: `www.${canonical.hostname}`.replace(/\./g, "\\."),
-          },
-        ],
-        destination: `${canonical.origin}/:path*`,
-        permanent: true,
-      },
-    ];
+    return redirectedHosts.map((host) => ({
+      source: "/:path*",
+      // Next lit cette valeur comme une regex : on échappe les points.
+      has: [{ type: "host" as const, value: host.replace(/\./g, "\\.") }],
+      destination: `${canonical.origin}/:path*`,
+      permanent: true,
+    }));
   },
 };
 
