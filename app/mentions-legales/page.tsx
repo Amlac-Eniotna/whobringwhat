@@ -11,7 +11,7 @@ export const metadata: Metadata = {
  * L'article 6-III de la LCEN impose à tout éditeur de site accessible au public
  * de se rendre identifiable. Le 6-III-2 dispense l'éditeur non professionnel de
  * publier son adresse personnelle, à condition d'avoir communiqué son identité
- * à son hébergeur — ce qu'implique la détention d'un compte Vercel. Seuls le
+ * à son hébergeur — ce qu'implique la détention d'un compte netcup. Seuls le
  * nom, une adresse de contact et l'hébergeur sont donc publiés ici.
  *
  * L'adresse de contact doit rester valide : elle est le canal des demandes RGPD
@@ -50,17 +50,17 @@ export default function MentionsLegales() {
       <section className="mb-8 space-y-4">
         <h2 className="text-2xl font-semibold">Hébergement</h2>
         <p>
-          Le site est hébergé par Vercel Inc.
+          Le site est hébergé par netcup GmbH.
           <br />
-          340 S Lemon Ave #4133, Walnut, CA 91789, États-Unis
+          Emmy-Noether-Straße 10, 76131 Karlsruhe, Allemagne
           <br />
           <a
-            href="https://vercel.com"
+            href="https://www.netcup.com"
             className="underline hover:text-gray-700 dark:hover:text-gray-300"
             rel="noopener noreferrer"
             target="_blank"
           >
-            vercel.com
+            netcup.com
           </a>
         </p>
       </section>
@@ -90,7 +90,7 @@ export default function MentionsLegales() {
       </section>
 
       <section className="text-sm text-gray-500 dark:text-gray-400">
-        <p>Dernière mise à jour : 29 juillet 2026</p>
+        <p>Dernière mise à jour : 22 novembre 2026</p>
       </section>
     </main>
   );

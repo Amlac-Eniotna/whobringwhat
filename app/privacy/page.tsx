@@ -85,8 +85,13 @@ export default function PrivacyPolicy() {
         </p>
         <ul className="list-inside space-y-2 pl-4">
           <li>
-            <strong>Vercel</strong> — hébergement du site et de la base de
+            <strong>netcup</strong> — hébergement du site et de la base de
             données
+          </li>
+          <li>
+            <strong>Vercel</strong> — ancien hébergeur de la base de données :
+            une copie datée du 14 décembre 2026 y est conservée le temps de
+            vérifier le changement d{"'"}hébergeur, puis sera supprimée
           </li>
           <li>
             <strong>Google</strong> — uniquement si vous choisissez de vous
@@ -169,13 +174,14 @@ export default function PrivacyPolicy() {
         <h2 className="text-2xl font-semibold">Sécurité</h2>
         <p>
           Vos données sont chiffrées en transit (HTTPS) et stockées de manière
-          sécurisée chez Vercel. Les mots de passe ne sont jamais stockés en
-          clair.
+          sécurisée chez netcup, notre hébergeur : la base de données n{"'"}est
+          pas accessible depuis Internet. Les mots de passe ne sont jamais
+          stockés en clair.
         </p>
       </section>
 
       <section className="text-sm text-gray-500 dark:text-gray-400">
-        <p>Dernière mise à jour : 29 juillet 2026</p>
+        <p>Dernière mise à jour : 14 décembre 2026</p>
       </section>
     </main>
   );
