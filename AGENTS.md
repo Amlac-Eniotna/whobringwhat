@@ -4,18 +4,20 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ## Commands
 - Dev server: `npm run dev`
-- Build: `npm run build` (runs `prisma generate && prisma migrate deploy && next build`)
+- Build: `npm run build` (runs `prisma generate && prisma migrate deploy && next build`). This is the former Vercel build: it applies migrations to whatever database `DATABASE_URL` points to.
 - Start: `npm run start`
 - Lint: `npm run lint`
-- Coolify: `npm run coolify-build` (`prisma generate && next build`) and `npm run coolify-start` (`prisma migrate deploy && next start`). Migrations run when the container starts, not at build time, because the build container may not be able to reach the database.
+- Coolify (production): `npm run coolify-build` (`prisma generate && next build`) and `npm run coolify-start` (`prisma migrate deploy && next start`). Migrations run when the container starts, not at build time, because the build container may not be able to reach the database.
 
 There is no test suite configured in this repository.
 
 ## Deployment
-- **Hosting**: Vercel (see [vercel.json](vercel.json)).
-- **Vercel Cron**: [/api/cron/purge](app/api/cron/purge/route.ts) runs daily at 03:00 UTC and deletes lists (and their items) whose `updateAt` is older than 2 years. The route requires `Authorization: Bearer ${CRON_SECRET}` and is `runtime = "nodejs"`, `dynamic = "force-dynamic"`.
-- **Required env vars**: one of `DATABASE_URL` / `POSTGRES_URL` / `PRISMA_DATABASE_URL` (resolved in this order in both [lib/prisma.ts](lib/prisma.ts) and [prisma.config.ts](prisma.config.ts)), plus `CRON_SECRET` and optionally `NEXT_PUBLIC_APP_URL` (defaults to `https://quiramenequoi.fr`).
-- [next.config.ts](next.config.ts) sets `output: "standalone"`, applies global security headers (`Strict-Transport-Security: max-age=63072000`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, restrictive `Permissions-Policy`, `Referrer-Policy: strict-origin-when-cross-origin`) and permanently redirects `www.` to the bare domain (Vercel does it at the domain level; elsewhere the app has to). HSTS deliberately has no `includeSubDomains`/`preload`.
+- **Hosting**: Coolify on the user's netcup VPS (Nixpacks build pack) since 2026-12-14. **Every push to `master` deploys to production**: build `npm run coolify-build`, start `npm run coolify-start`, rolling update gated by a healthcheck on `/`. Domains: `quiramenequoi.fr` (canonical), `www.quiramenequoi.fr`, `qui-ramene-quoi.fr` and `www.qui-ramene-quoi.fr`.
+- **Database**: PostgreSQL 17 run by Coolify on the same server, private (not reachable from the Internet). The former Prisma Postgres database, attached to the Vercel project, is kept untouched as a backup until it is deleted: never write to it.
+- **Vercel** (former host): the `whobringwhat` project is paused, so pushes only create "Blocked" deployments that are never built. [vercel.json](vercel.json) and the `build` script only apply there.
+- **Daily purge**: [/api/cron/purge](app/api/cron/purge/route.ts) deletes lists (and their items) whose `updateAt` is older than 2 years. A Coolify scheduled task runs `npm run cron:purge` inside the container every day at 03:00 (server time); [scripts/cron-purge.mjs](scripts/cron-purge.mjs) calls the route on `127.0.0.1` with `Authorization: Bearer ${CRON_SECRET}`. The route is `runtime = "nodejs"`, `dynamic = "force-dynamic"`. Never run the task by hand to test it: it deletes data.
+- **Required env vars**: one of `DATABASE_URL` / `POSTGRES_URL` / `PRISMA_DATABASE_URL` (resolved in this order in both [lib/prisma.ts](lib/prisma.ts) and [prisma.config.ts](prisma.config.ts)), plus `CRON_SECRET`, `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` (mandatory outside Vercel: without it better-auth derives its base URL from the internal request behind the proxy), and optionally `NEXT_PUBLIC_APP_URL` (defaults to `https://quiramenequoi.fr`).
+- [next.config.ts](next.config.ts) sets `output: "standalone"`, applies global security headers (`Strict-Transport-Security: max-age=63072000`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, restrictive `Permissions-Policy`, `Referrer-Policy: strict-origin-when-cross-origin`) and permanently redirects `www.quiramenequoi.fr`, `qui-ramene-quoi.fr` and `www.qui-ramene-quoi.fr` to the canonical origin (Vercel did it at the domain level; on Coolify the app has to). HSTS deliberately has no `includeSubDomains`/`preload`.
 
 ## Project Architecture
 
@@ -36,7 +38,7 @@ There is no test suite configured in this repository.
 
 ### Server Actions ([actions/](actions/))
 All mutations are server actions ("use server"); the app has no other API routes besides the cron.
-- Every action is **rate-limited by IP** via the in-memory bucket in [lib/rate-limit.ts](lib/rate-limit.ts). Limits are per-action (e.g. `create-list`: 5/min, `add-item`: 30/min). The bucket is process-local — it resets on cold starts and is not shared across Vercel instances.
+- Every action is **rate-limited by IP** via the in-memory bucket in [lib/rate-limit.ts](lib/rate-limit.ts). Limits are per-action (e.g. `create-list`: 5/min, `add-item`: 30/min). The bucket is process-local: production runs a single container, so all requests share it, but it resets on every restart or deploy.
 - Inputs are validated with **Zod** schemas defined inline in each action; actions accept either `FormData` or the inferred input type and return `{ success, data?, error? }`.
 - After mutating, actions call `revalidatePath('/${listId}')`.
 - Hard cap: `MAX_ITEMS_PER_LIST = 500` enforced in [actions/add-item.ts](actions/add-item.ts).
