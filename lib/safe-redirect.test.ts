@@ -15,6 +15,7 @@ describe("safeRedirectPath", () => {
     expect(safeRedirectPath("/Ab12_cd-34?x=1#items", FALLBACK)).toBe(
       "/Ab12_cd-34?x=1#items",
     );
+    expect(safeRedirectPath("/./mes-listes", FALLBACK)).toBe("/mes-listes");
   });
 
   it.each([
@@ -26,6 +27,14 @@ describe("safeRedirectPath", () => {
     ["schéma http sans slashs", "http:evil.example"],
     ["URL javascript:", "javascript:alert(1)"],
     ["chemin relatif sans slash initial", "mes-listes"],
+    // La normalisation des segments « . » et « .. » peut produire un chemin
+    // qui commence par « // », relatif au protocole, donc une autre origine.
+    ["segment « . » suivi de //", "/.//evil.example"],
+    ["segment « .. » suivi de //", "/..//evil.example"],
+    ["segment « . » suivi d'un antislash", "/./\\evil.example"],
+    ["segment « %2e » encodé", "/%2e//evil.example"],
+    ["segment « %2E%2E » encodé", "/%2E%2E//evil.example"],
+    ["remontée après un segment", "/a/..//evil.example"],
   ])("refuse une redirection hors du site (%s)", (_cas, value) => {
     expect(safeRedirectPath(value, FALLBACK)).toBe(FALLBACK);
   });

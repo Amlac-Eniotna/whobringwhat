@@ -3,8 +3,10 @@ import nextTypescript from "eslint-config-next/typescript";
 
 const eslintConfig = [
   {
-    // Ignore all files in lib/generated directory
-    ignores: ["lib/generated/**/*"],
+    // Ignore all files in lib/generated directory, and public/op1.js: a
+    // byte-for-byte copy of the minified @openpanel/web tracker, pinned by
+    // app/api/op/[...op]/route.test.ts.
+    ignores: ["lib/generated/**/*", "public/op1.js"],
   },
   ...nextCoreWebVitals,
   ...nextTypescript,

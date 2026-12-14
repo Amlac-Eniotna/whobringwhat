@@ -25,12 +25,16 @@ model List {
 
 model Item {
   id        Int      @id @default(autoincrement())
-  list      List     @relation(fields: [listId], references: [id])
+  // Cascade : supprimer une liste supprime ses articles dans la même
+  // instruction (purge atomique, cf. app/api/cron/purge/route.ts).
+  list      List     @relation(fields: [listId], references: [id], onDelete: Cascade)
   listId    String
   title     String
   who       String?
   createdAt DateTime @default(now())
   updateAt  DateTime @updatedAt
+
+  @@index([listId])
 }
 
 model User {

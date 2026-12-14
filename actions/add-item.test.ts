@@ -9,17 +9,12 @@ vi.mock("@/lib/rate-limit");
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const rateLimitMock = rateLimit as unknown as Mock;
+const transaction = prisma.$transaction as unknown as Mock;
+const lockList = prisma.$queryRaw as unknown as Mock;
 const findList = prisma.list.findUnique as unknown as Mock;
 const countItems = prisma.item.count as unknown as Mock;
 const createItem = prisma.item.create as unknown as Mock;
 const revalidatePathMock = revalidatePath as unknown as Mock;
-
-const fakeList = {
-  id: "list_1",
-  title: "Courses",
-  createdAt: new Date("2026-01-01"),
-  updateAt: new Date("2026-01-01"),
-};
 
 const fakeItem = {
   id: 1,
@@ -44,7 +39,7 @@ describe("addItem", () => {
       success: false,
       error: { _form: ["Trop de requêtes, réessayez dans une minute."] },
     });
-    expect(findList).not.toHaveBeenCalled();
+    expect(transaction).not.toHaveBeenCalled();
   });
 
   it("rejette un titre vide", async () => {
@@ -91,7 +86,7 @@ describe("addItem", () => {
   });
 
   it("échoue si la liste n'existe pas", async () => {
-    findList.mockResolvedValueOnce(null);
+    lockList.mockResolvedValueOnce([]);
 
     const result = await addItem({ listId: "absente", title: "Pain" });
 
@@ -103,7 +98,7 @@ describe("addItem", () => {
   });
 
   it("refuse d'ajouter au-delà de 500 articles", async () => {
-    findList.mockResolvedValueOnce(fakeList);
+    lockList.mockResolvedValueOnce([{ id: "list_1" }]);
     countItems.mockResolvedValueOnce(500);
 
     const result = await addItem({ listId: "list_1", title: "Pain" });
@@ -118,7 +113,7 @@ describe("addItem", () => {
   });
 
   it("crée l'article et revalide la page de la liste", async () => {
-    findList.mockResolvedValueOnce(fakeList);
+    lockList.mockResolvedValueOnce([{ id: "list_1" }]);
     countItems.mockResolvedValueOnce(0);
     createItem.mockResolvedValueOnce(fakeItem);
 
@@ -141,7 +136,7 @@ describe("addItem", () => {
   });
 
   it("accepte un FormData (who absent → undefined)", async () => {
-    findList.mockResolvedValueOnce(fakeList);
+    lockList.mockResolvedValueOnce([{ id: "list_1" }]);
     countItems.mockResolvedValueOnce(0);
     createItem.mockResolvedValueOnce({ ...fakeItem, who: null });
 
@@ -160,8 +155,35 @@ describe("addItem", () => {
     });
   });
 
+  it("verrouille la liste, recompte puis insère dans une transaction READ COMMITTED", async () => {
+    lockList.mockResolvedValueOnce([{ id: "list_1" }]);
+    countItems.mockResolvedValueOnce(499);
+    createItem.mockResolvedValueOnce(fakeItem);
+
+    const result = await addItem({ listId: "list_1", title: "Pain" });
+
+    expect(result).toEqual({ success: true, data: fakeItem });
+    // Sous REPEATABLE READ, le recomptage réutiliserait l'instantané pris
+    // avant l'attente du verrou : deux ajouts simultanés passeraient à 499.
+    expect(transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: "ReadCommitted",
+    });
+    const [sql, ...params] = lockList.mock.calls[0];
+    expect(sql.join("?").replace(/\s+/g, " ")).toContain(
+      'SELECT "id" FROM "List" WHERE "id" = ? FOR UPDATE',
+    );
+    expect(params).toEqual(["list_1"]);
+    expect(lockList.mock.invocationCallOrder[0]).toBeLessThan(
+      countItems.mock.invocationCallOrder[0],
+    );
+    expect(countItems.mock.invocationCallOrder[0]).toBeLessThan(
+      createItem.mock.invocationCallOrder[0],
+    );
+    expect(findList).not.toHaveBeenCalled();
+  });
+
   it("renvoie une erreur générique si Prisma échoue", async () => {
-    findList.mockRejectedValueOnce(new Error("db down"));
+    lockList.mockRejectedValueOnce(new Error("db down"));
 
     const result = await addItem({ listId: "list_1", title: "Pain" });
 
