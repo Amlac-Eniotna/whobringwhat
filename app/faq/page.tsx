@@ -76,7 +76,7 @@ const faqs = [
   {
     question: "Mes données sont-elles sécurisées ?",
     answer:
-      "Oui. Toutes les communications entre votre navigateur et nos serveurs sont chiffrées via HTTPS, et vos données sont stockées de manière sécurisée chez Vercel. Sans compte, aucune donnée personnelle identifiable n'est collectée. Avec un compte, nous conservons votre adresse e-mail et les informations nécessaires à la connexion — le détail figure dans notre politique de confidentialité.",
+      "Oui. Toutes les communications entre votre navigateur et nos serveurs sont chiffrées via HTTPS, et vos données sont stockées de manière sécurisée chez netcup, notre hébergeur. Sans compte, aucune donnée personnelle identifiable n'est collectée. Avec un compte, nous conservons votre adresse e-mail et les informations nécessaires à la connexion — le détail figure dans notre politique de confidentialité.",
   },
 ];
 
@@ -87,7 +87,10 @@ export default function FAQ() {
       <p className="mb-10 text-gray-600 dark:text-gray-400">
         Vous avez une question sur QuiRamèneQuoi ? Consultez nos réponses
         ci-dessous. Si vous ne trouvez pas votre réponse, consultez notre{" "}
-        <Link href="/guide" className="underline hover:text-gray-700 dark:hover:text-gray-500">
+        <Link
+          href="/guide"
+          className="underline hover:text-gray-700 dark:hover:text-gray-500"
+        >
           guide de démarrage
         </Link>
         .
