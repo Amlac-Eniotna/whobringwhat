@@ -47,22 +47,35 @@ export async function addItem(formData: FormData | AddItemInput) {
       };
     }
 
-    const list = await prisma.list.findUnique({
-      where: { id: validatedData.data.listId },
-    });
+    const { listId, title, who } = validatedData.data;
 
-    if (!list) {
+    // Le verrou de ligne sur la liste sérialise les ajouts concurrents ; le
+    // comptage, refait dans la même transaction, voit alors les insertions
+    // déjà validées. READ COMMITTED est requis : sous REPEATABLE READ, le
+    // comptage réutiliserait l'instantané pris avant l'attente du verrou.
+    const outcome = await prisma.$transaction(
+      async (tx) => {
+        const locked = await tx.$queryRaw<{ id: string }[]>`
+          SELECT "id" FROM "List" WHERE "id" = ${listId} FOR UPDATE`;
+        if (locked.length === 0) return { kind: "not_found" as const };
+
+        const itemCount = await tx.item.count({ where: { listId } });
+        if (itemCount >= MAX_ITEMS_PER_LIST) return { kind: "full" as const };
+
+        const item = await tx.item.create({ data: { listId, title, who } });
+        return { kind: "created" as const, item };
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
+
+    if (outcome.kind === "not_found") {
       return {
         success: false,
         error: { listId: ["List not found"] },
       };
     }
 
-    const itemCount = await prisma.item.count({
-      where: { listId: validatedData.data.listId },
-    });
-
-    if (itemCount >= MAX_ITEMS_PER_LIST) {
+    if (outcome.kind === "full") {
       return {
         success: false,
         error: {
@@ -73,19 +86,11 @@ export async function addItem(formData: FormData | AddItemInput) {
       };
     }
 
-    const item = await prisma.item.create({
-      data: {
-        listId: validatedData.data.listId,
-        title: validatedData.data.title,
-        who: validatedData.data.who,
-      },
-    });
-
-    revalidatePath(`/${validatedData.data.listId}`);
+    revalidatePath(`/${listId}`);
 
     return {
       success: true,
-      data: item,
+      data: outcome.item,
     };
   } catch (error) {
     console.error("Failed to add item:", error);

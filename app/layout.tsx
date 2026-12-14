@@ -133,9 +133,11 @@ export default function RootLayout({
       <body
         className={`${nunitoSans.variable} ${nunito.variable} ${syne.variable} font-nunito-sans antialiased`}
       >
+        {/* public/op1.js : copie du traqueur du paquet @openpanel/web
+            verrouillé par le lockfile (voir app/api/op/[...op]/route.test.ts). */}
         <OpenPanelComponent
           apiUrl="/api/op"
-          scriptUrl="/api/op/op1.js"
+          scriptUrl="/op1.js"
           clientId={process.env.NEXT_PUBLIC_CLIENT_ID!}
           trackScreenViews={true}
           trackOutgoingLinks={true}

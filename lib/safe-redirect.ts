@@ -18,7 +18,15 @@ export function safeRedirectPath(
   try {
     const url = new URL(value, BASE);
     if (url.origin !== BASE) return fallback;
-    return url.pathname + url.search + url.hash;
+    const path = url.pathname + url.search + url.hash;
+    // La chaîne renvoyée est analysée une seconde fois par le routeur. Après
+    // normalisation des segments « . » et « .. », elle peut commencer par
+    // « // » (« /.//evil.example » → « //evil.example ») : ce serait une URL
+    // relative au protocole, donc une autre origine.
+    if (path.startsWith("//") || new URL(path, BASE).origin !== BASE) {
+      return fallback;
+    }
+    return path;
   } catch {
     return fallback;
   }

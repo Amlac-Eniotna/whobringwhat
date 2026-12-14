@@ -28,17 +28,16 @@ export async function GET(req: NextRequest) {
   const cutoff = new Date();
   cutoff.setFullYear(cutoff.getFullYear() - 2);
 
-  const deletedItems = await prisma.item.deleteMany({
-    where: { list: { updateAt: { lt: cutoff } } },
-  });
-
+  // Item.list est en onDelete: Cascade : une seule instruction supprime chaque
+  // liste périmée avec ses articles. Un ajout concurrent est soit validé
+  // avant (son article part avec la liste), soit refusé ensuite par la clé
+  // étrangère ; il ne peut plus faire échouer toute la purge.
   const deletedLists = await prisma.list.deleteMany({
     where: { updateAt: { lt: cutoff } },
   });
 
   return NextResponse.json({
     deletedLists: deletedLists.count,
-    deletedItems: deletedItems.count,
     cutoff: cutoff.toISOString(),
   });
 }
